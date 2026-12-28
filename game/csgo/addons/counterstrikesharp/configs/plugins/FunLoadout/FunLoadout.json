@@ -1,0 +1,12 @@
+{
+    "ForceLoadout":  false,
+    "CtPrimary":  "",
+    "TPrimary":  "",
+    "CtSecondary":  "weapon_hkp2000",
+    "TSecondary":  "weapon_glock",
+    "NadeHE":  true,
+    "NadeFlash":  true,
+    "NadeSmoke":  true,
+    "NadeMolly":  true,
+    "InfiniteAmmo":  true
+}

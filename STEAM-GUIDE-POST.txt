@@ -1,0 +1,71 @@
+[h1]CS2 LAN Server Manager + Custom Plugins[/h1]
+
+A free Windows control panel for running a [b]Counter-Strike 2 LAN dedicated server[/b] with friends and family, bundled with six custom CounterStrikeSharp plugins that make private matches easy to host and a lot more fun.
+
+Host a LAN night without fighting config files: start the server, copy a [b]connect[/b] command, pick a map, and turn on the toys.
+
+[h2]Download[/h2]
+[b]Latest release:[/b] [url=https://github.com/joeblack879/CS2ServerManager/releases/latest]https://github.com/joeblack879/CS2ServerManager/releases/latest[/url]
+[b]GitHub repo:[/b] [url=https://github.com/joeblack879/CS2ServerManager]https://github.com/joeblack879/CS2ServerManager[/url]
+
+[h2]Standout fun features[/h2]
+[list]
+[*] [b]HL2DM SLAM tripmines (SlamMines)[/b] — Wall-mounted laser tripmines and satchel charges inspired by Half-Life 2: Deathmatch. Hold [b]F[/b] for 1 second to plant on any wall or surface, quick-tap [b]F[/b] to detonate. Lethal blast with proper kill-feed credit to the planter.
+[*] [b]One-click X-Ray through walls (AllPlayerXray)[/b] — Toggle full-server X-Ray live mid-match from the Manager.
+[*] [b]Live Gravity & Player Speed sliders (PlayerSpeed)[/b] — Dial in low-gravity moon jumps or faster/slower speed without restarting. Vanilla CS2 movement defaults are protected so Workshop maps cannot permanently break strafe speed.
+[*] [b]Quake/UT announcer & chat soundboard (ChatSoundboard)[/b] — Trigger 76+ classic Quake/UT male and female announcer clips and bomb countdowns from in-game chat: [b]!godlike[/b], [b]!monsterkill[/b], [b]!holyshit[/b], [b]!sounds[/b]. Optional custom sound packs via ChatSoundboard.json.
+[*] [b]Unified tabbed map browser with live screenshots[/b] — Browse built-in CS2 maps and Workshop maps in one place with tabs for All, Original CS2, Workshop CS2, Workshop HL2DM, and Versus (1v1 / 1v1v1 / arenas), plus search, thumbnails, hover previews, and automatic background thumbnail caching from Steam.
+[/list]
+
+[h2]Manager features[/h2]
+[list]
+[*] Start, stop, restart and update the dedicated server from one window
+[*] Auto-detects your LAN IP and shows connect commands for this PC and for other PCs on the LAN, with Copy buttons
+[*] Auto-generated RCON password on first run, plus Windows Firewall helper scripts and a SteamCMD updater
+[*] Match settings: server name, game mode (Deathmatch, Competitive, Casual, Wingman), bots, difficulty, free-for-all, free armor
+[*] [b]Load Map[/b] switches to the selected Game Mode before loading, so any Workshop map can be played in Deathmatch without a restart
+[*] Add Workshop maps by pasting a Workshop URL or ID
+[*] Live controls: X-Ray, SLAM tripmines, Gravity and Player Speed sliders, weapon and grenade options, server console
+[/list]
+
+[h2]Custom plugins included[/h2]
+[list]
+[*] [b]SlamMines[/b] — HL2DM-style SLAM: hold [b]F[/b] for 1 second on a wall for a laser tripmine, or away from walls for a remote satchel; quick-tap F or [b]!det[/b] to detonate
+[*] [b]AllPlayerXray[/b] — see every player and bot through walls (toggle in the Manager)
+[*] [b]PlayerSpeed[/b] — live gravity presets and a player speed multiplier from 0.5x to 3.0x
+[*] [b]ChatSoundboard[/b] — type [b]!sounds[/b] in chat, then play Quake/UT announcer sounds like [b]!headshot[/b], [b]!godlike[/b] or [b]!firstblood[/b] for everyone
+[*] [b]FunLoadout[/b] — custom weapon presets, synced buy menus, and grenades enabled in Deathmatch, with ammo refill and no sv_cheats
+[*] [b]MapRotation[/b] — automatically switches to another map from your Workshop list when a match ends ([b]!nextmap[/b], [b]!skipmap[/b])
+[/list]
+Full C# source code for all six plugins is included.
+
+[h2]Requirements[/h2]
+[list]
+[*] Windows 10/11
+[*] SteamCMD: [url=https://developer.valvesoftware.com/wiki/SteamCMD]https://developer.valvesoftware.com/wiki/SteamCMD[/url]
+[*] Metamod:Source (CS2): [url=https://www.sourcemm.net/downloads.php?branch=master]https://www.sourcemm.net/downloads.php?branch=master[/url]
+[*] CounterStrikeSharp (with runtime): [url=https://github.com/roflmuffin/CounterStrikeSharp/releases]https://github.com/roflmuffin/CounterStrikeSharp/releases[/url]
+[*] Optional: MultiAddonManager: [url=https://github.com/Source2ZE/MultiAddonManager]https://github.com/Source2ZE/MultiAddonManager[/url]
+[*] Optional: WeaponRestrict (CounterStrikeSharp plugin)
+[*] Optional, for soundboard sounds: Quake Sounds Workshop addon 3461824328: [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3461824328]https://steamcommunity.com/sharedfiles/filedetails/?id=3461824328[/url]
+[/list]
+
+[h2]Installation[/h2]
+[list]
+[*] Download the latest ZIP: [url=https://github.com/joeblack879/CS2ServerManager/releases/latest]https://github.com/joeblack879/CS2ServerManager/releases/latest[/url]
+[*] Install the CS2 dedicated server with SteamCMD:
+[code]steamcmd +force_install_dir C:\steamcmd\cs2-ds +login anonymous +app_update 730 validate +quit[/code]
+[*] Install Metamod:Source and CounterStrikeSharp into game\csgo\.
+[*] Extract the ZIP into the server folder (for example C:\steamcmd\cs2-ds\) so CS2-Server-Manager.ps1 is next to the game folder. Back up your server.cfg first if you already have one.
+[*] Run [b]open-firewall-as-admin.bat[/b] once.
+[*] Double-click [b]Launch-CS2-Manager.vbs[/b]. A random RCON password is created on first run.
+[*] Choose a Game Mode and map, then click [b]Start Server[/b].
+[*] Connect from the server PC with [b]connect localhost:27015[/b], or from other PCs with the LAN connect command shown in the Manager.
+[/list]
+
+[h2]Notes[/h2]
+[list]
+[*] Made for LAN play (sv_lan 1). Please don't expose it to the internet.
+[*] MIT License. Third-party tools listed above are not included and have their own licenses.
+[*] Feedback and bug reports are welcome in the comments!
+[/list]
