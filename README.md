@@ -1,8 +1,8 @@
-# CS2 Server Manager
+# CS2 Server Manager v1.1
 
-Host a **Counter-Strike 2** dedicated server without fighting SteamCMD, Metamod, CounterStrikeSharp, config files, RCON passwords, or Workshop map IDs. **CS2 Server Manager** is a portable Windows control panel bundled with six custom CounterStrikeSharp plugins that turn a regular match into a playground: HL2DM-style SLAM tripmines, live X-Ray, gravity and speed sliders, a Quake/UT chat soundboard, fun loadouts, and automatic map rotation.
+**CS2 Server Manager** is a one-click Windows app that installs a Counter-Strike 2 dedicated server from scratch: SteamCMD, Metamod:Source, CounterStrikeSharp, and the bundled plugins. It then runs LAN or public matches with fun extras like HL2DM-style SLAM tripmines, a Quake/UT soundboard, an X-ray toggle, gravity and speed sliders, Workshop maps, and versus modes.
 
-Download the ZIP, run the launcher, open **Setup & Installer**, and click **Install**. The Manager can download SteamCMD, install the CS2 dedicated server, add Metamod and CounterStrikeSharp, deploy the bundled plugins, and open the Windows Firewall. It auto-detects your LAN IP, generates its own RCON password on first run, and keeps vanilla CS2 movement defaults intact even after Workshop maps try to rewrite them.
+Download the ZIP, run the launcher, open **Setup & Installer**, and click **Install**. The Manager auto-detects your LAN IP, generates its own RCON password on first run, and keeps vanilla CS2 movement defaults intact even after Workshop maps try to rewrite them.
 
 ![CS2 Server Manager](docs/screenshot-manager.png)
 
