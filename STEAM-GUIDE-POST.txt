@@ -1,8 +1,8 @@
-[h1]CS2 LAN Server Manager + Custom Plugins[/h1]
+[h1]CS2 Server Manager + Custom Plugins[/h1]
 
-A free Windows control panel for running a [b]Counter-Strike 2 LAN dedicated server[/b] with friends and family, bundled with six custom CounterStrikeSharp plugins that make private matches easy to host and a lot more fun.
+A free Windows control panel for installing and running a [b]Counter-Strike 2 dedicated server[/b] with friends and family, bundled with six custom CounterStrikeSharp plugins that make matches easy to host and a lot more fun.
 
-Host a LAN night without fighting config files: start the server, copy a [b]connect[/b] command, pick a map, and turn on the toys.
+Download, run, open Setup & Installer, and click Install. The Manager can fetch SteamCMD, the dedicated server, Metamod, and CounterStrikeSharp for you.
 
 [h2]Download[/h2]
 [b]Latest release:[/b] [url=https://github.com/joeblack879/CS2ServerManager/releases/latest]https://github.com/joeblack879/CS2ServerManager/releases/latest[/url]
@@ -19,9 +19,10 @@ Host a LAN night without fighting config files: start the server, copy a [b]conn
 
 [h2]Manager features[/h2]
 [list]
+[*] Setup & Installer: SteamCMD, CS2 dedicated server, Metamod:Source, CounterStrikeSharp, bundled plugins, GSLT, and Windows Firewall
 [*] Start, stop, restart and update the dedicated server from one window
 [*] Auto-detects your LAN IP and shows connect commands for this PC and for other PCs on the LAN, with Copy buttons
-[*] Auto-generated RCON password on first run, plus Windows Firewall helper scripts and a SteamCMD updater
+[*] Auto-generated RCON password on first run
 [*] Match settings: server name, game mode (Deathmatch, Competitive, Casual, Wingman), bots, difficulty, free-for-all, free armor
 [*] [b]Load Map[/b] switches to the selected Game Mode before loading, so any Workshop map can be played in Deathmatch without a restart
 [*] Add Workshop maps by pasting a Workshop URL or ID
@@ -42,9 +43,8 @@ Full C# source code for all six plugins is included.
 [h2]Requirements[/h2]
 [list]
 [*] Windows 10/11
-[*] SteamCMD: [url=https://developer.valvesoftware.com/wiki/SteamCMD]https://developer.valvesoftware.com/wiki/SteamCMD[/url]
-[*] Metamod:Source (CS2): [url=https://www.sourcemm.net/downloads.php?branch=master]https://www.sourcemm.net/downloads.php?branch=master[/url]
-[*] CounterStrikeSharp (with runtime): [url=https://github.com/roflmuffin/CounterStrikeSharp/releases]https://github.com/roflmuffin/CounterStrikeSharp/releases[/url]
+[*] Internet connection for the first install
+[*] Optional for public internet servers: Game Server Login Token from [url=https://steamcommunity.com/dev/managegameservers]https://steamcommunity.com/dev/managegameservers[/url]
 [*] Optional: MultiAddonManager: [url=https://github.com/Source2ZE/MultiAddonManager]https://github.com/Source2ZE/MultiAddonManager[/url]
 [*] Optional: WeaponRestrict (CounterStrikeSharp plugin)
 [*] Optional, for soundboard sounds: Quake Sounds Workshop addon 3461824328: [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3461824328]https://steamcommunity.com/sharedfiles/filedetails/?id=3461824328[/url]
@@ -53,19 +53,16 @@ Full C# source code for all six plugins is included.
 [h2]Installation[/h2]
 [list]
 [*] Download the latest ZIP: [url=https://github.com/joeblack879/CS2ServerManager/releases/latest]https://github.com/joeblack879/CS2ServerManager/releases/latest[/url]
-[*] Install the CS2 dedicated server with SteamCMD:
-[code]steamcmd +force_install_dir C:\steamcmd\cs2-ds +login anonymous +app_update 730 validate +quit[/code]
-[*] Install Metamod:Source and CounterStrikeSharp into game\csgo\.
-[*] Extract the ZIP into the server folder (for example C:\steamcmd\cs2-ds\) so CS2-Server-Manager.ps1 is next to the game folder. Back up your server.cfg first if you already have one.
-[*] Run [b]open-firewall-as-admin.bat[/b] once.
-[*] Double-click [b]Launch-CS2-Manager.vbs[/b]. A random RCON password is created on first run.
+[*] Extract it to a writable folder and double-click [b]Launch-CS2-Manager.vbs[/b].
+[*] Open [b]Setup & Installer[/b] and click [b]Install everything[/b]. Existing installs are detected and can be reused.
+[*] Click [b]Set Private[/b] or [b]Set Public[/b] and approve the firewall prompt. Public servers also need a GSLT.
 [*] Choose a Game Mode and map, then click [b]Start Server[/b].
 [*] Connect from the server PC with [b]connect localhost:27015[/b], or from other PCs with the LAN connect command shown in the Manager.
 [/list]
 
 [h2]Notes[/h2]
 [list]
-[*] Made for LAN play (sv_lan 1). Please don't expose it to the internet.
-[*] MIT License. Third-party tools listed above are not included and have their own licenses.
+[*] Default mode is LAN / Private. Public mode is optional and needs a GSLT plus router port forwarding.
+[*] MIT License. Third-party tools listed above have their own licenses.
 [*] Feedback and bug reports are welcome in the comments!
 [/list]

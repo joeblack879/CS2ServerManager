@@ -1,8 +1,8 @@
-# CS2 LAN Server Manager
+# CS2 Server Manager
 
-Host a private **Counter-Strike 2** night with friends and family without fighting config files, RCON passwords, or Workshop map IDs. **CS2 LAN Server Manager** is a portable Windows control panel for a CS2 LAN dedicated server, bundled with six custom CounterStrikeSharp plugins that turn a regular LAN match into a playground: HL2DM-style SLAM tripmines, live X-Ray, gravity and speed sliders, a Quake/UT chat soundboard, fun loadouts, and automatic map rotation.
+Host a **Counter-Strike 2** dedicated server without fighting SteamCMD, Metamod, CounterStrikeSharp, config files, RCON passwords, or Workshop map IDs. **CS2 Server Manager** is a portable Windows control panel bundled with six custom CounterStrikeSharp plugins that turn a regular match into a playground: HL2DM-style SLAM tripmines, live X-Ray, gravity and speed sliders, a Quake/UT chat soundboard, fun loadouts, and automatic map rotation.
 
-Double-click the launcher, pick a map, and share a `connect` command. The Manager auto-detects your LAN IP, generates its own RCON password on first run, and keeps vanilla CS2 movement defaults intact even after Workshop maps try to rewrite them.
+Download the ZIP, run the launcher, open **Setup & Installer**, and click **Install**. The Manager can download SteamCMD, install the CS2 dedicated server, add Metamod and CounterStrikeSharp, deploy the bundled plugins, and open the Windows Firewall. It auto-detects your LAN IP, generates its own RCON password on first run, and keeps vanilla CS2 movement defaults intact even after Workshop maps try to rewrite them.
 
 ![CS2 Server Manager](docs/screenshot-manager.png)
 
@@ -22,10 +22,11 @@ A copy-paste Steam Guide / Discussion post is in [`STEAM-GUIDE-POST.txt`](STEAM-
 
 ---
 
-## Why it makes LAN nights easy (and fun)
+## Why it makes hosting easy (and fun)
 
 Setting up a CS2 dedicated server usually means SteamCMD, Metamod, CounterStrikeSharp, firewall rules, and a pile of console commands. This Manager puts the whole match in one 1280×940 window:
 
+- Install or update the dedicated server from **Setup & Installer**
 - Start, stop, restart, and update the dedicated server
 - See **This PC** and **LAN** `connect` commands with one-click Copy buttons
 - Switch Deathmatch, Casual, Competitive, or Wingman, then load any built-in or Workshop map
@@ -95,13 +96,15 @@ When a match ends, the server automatically rotates to a different map from your
 - `!skipmap` changes now
 - `css_maprotation 1/0` toggles rotation
 
-### Zero-Hassle LAN Setup
+### Setup, LAN, and public hosting
 
+- Setup & Installer downloads SteamCMD and installs CS2, Metamod, CounterStrikeSharp, and the bundled plugins
+- Existing installs are detected so you do not have to download the server again
 - Auto-detects your LAN IP
 - One-click Copy buttons for `connect` commands
 - Auto-generated RCON password on first run
-- Windows Firewall helper scripts
-- SteamCMD updater (`Update CS2`)
+- Windows Firewall Public / Private switch
+- Optional Game Server Login Token (GSLT) for internet servers
 
 ---
 
@@ -109,20 +112,22 @@ When a match ends, the server automatically rotates to a different map from your
 
 ```
 CS2-Server-Manager.ps1          The Manager GUI (Windows PowerShell 5.1 + WPF)
+CS2-Installer.ps1               Setup & Installer helpers loaded by the Manager
 Launch-CS2-Manager.vbs          Double-click launcher (no console window)
-update-cs2-server.bat           Updates the dedicated server with SteamCMD, then re-applies server.cfg and the Metamod line
+update-cs2-server.bat           Optional SteamCMD updater; re-applies server.cfg and the Metamod line
 patch-gameinfo.ps1              Re-adds the Metamod:Source search path to gameinfo.gi after updates
-open-firewall-as-admin.bat      Allows UDP/TCP 27015 on Private networks
-allow-cs2-lan-public-firewall-as-admin.bat   Optional: also allow 27015 on Public networks
+open-firewall-as-admin.bat      Optional: Private firewall rules for the configured default port
+allow-cs2-lan-public-firewall-as-admin.bat   Optional: Public game access; RCON stays LAN/Tailscale
 start-cs2-lan-deathmatch.bat    Simple command-line start (optional)
 server.cfg                      Clean starter server config
+manager-settings.example.json   Example settings; copy to manager-settings.json if you want to preconfigure
 game/csgo/cfg/gamemode_deathmatch_server.cfg   Deathmatch fun-mode overrides
 game/csgo/addons/counterstrikesharp/plugins/<Plugin>/    Ready-to-use compiled plugins
 game/csgo/addons/counterstrikesharp/configs/plugins/<Plugin>/   Default plugin configs
 plugins/<Plugin>/bin/           Same compiled plugin + default config, for manual installs
 plugins/<Plugin>/src/           Full C# source (.cs + .csproj) so you can inspect or rebuild
 docs/screenshot-manager.png     Manager UI screenshot
-README.md, STEAM-GUIDE-POST.txt, LICENSE.txt
+README.md, CHANGELOG.md, STEAM-GUIDE-POST.txt, LICENSE.txt
 ```
 
 ### Manager features
@@ -134,6 +139,7 @@ README.md, STEAM-GUIDE-POST.txt, LICENSE.txt
 - **Load Map** switches the server to the Game Mode you selected before loading the map, so you can play any Workshop map in Deathmatch without restarting. **Start Server** can launch straight into a selected Workshop map.
 - Add Workshop maps by pasting a Workshop URL or ID.
 - Live match controls: X-Ray toggle, SLAM toggle, **Gravity** and **Player Speed** sliders, weapon/grenade/loadout options, and a server console command box.
+- **Setup & Installer:** choose folders, install or update CS2 / Metamod / CounterStrikeSharp, repair Metamod after a CS2 update, redeploy bundled plugins, set a GSLT, and switch Windows Firewall between Private and Public.
 
 ### Custom plugins
 
@@ -151,34 +157,50 @@ README.md, STEAM-GUIDE-POST.txt, LICENSE.txt
 ## Prerequisites
 
 1. **Windows 10/11** with Windows PowerShell 5.1 (built in).
-2. **SteamCMD** - https://developer.valvesoftware.com/wiki/SteamCMD - used to install the CS2 dedicated server (app 730). A common layout is `C:\steamcmd\steamcmd.exe` with the server in `C:\steamcmd\cs2-ds\`.
-3. **Metamod:Source** (CS2 build) - https://www.sourcemm.net/downloads.php?branch=master or https://cs2.poggu.me/metamod/installation/
-4. **CounterStrikeSharp** (with runtime) - https://docs.cssharp.dev/docs/guides/getting-started.html or https://github.com/roflmuffin/CounterStrikeSharp/releases
+2. An internet connection for the first install. The Manager downloads SteamCMD, the CS2 dedicated server, Metamod:Source, and CounterStrikeSharp.
+3. About **70 GB** of free disk space for the dedicated server. An SSD is recommended.
+4. Optional, for public internet servers: a **Game Server Login Token** from https://steamcommunity.com/dev/managegameservers
 5. Optional: **MultiAddonManager** - https://github.com/Source2ZE/MultiAddonManager - lets the server mount extra Workshop addons such as the sound pack.
 6. Optional: **WeaponRestrict** - a CounterStrikeSharp plugin used by the Manager's weapon restriction options.
 7. Optional, for the chat soundboard sounds: **Quake Sounds** Workshop addon **3461824328** - https://steamcommunity.com/sharedfiles/filedetails/?id=3461824328 - plus the QuakeSounds CounterStrikeSharp plugin that comes with it.
 
-Metamod, CounterStrikeSharp, MultiAddonManager, WeaponRestrict and QuakeSounds are third-party projects and are **not** included in this bundle. Install them from their own pages and follow their licenses.
+Metamod, CounterStrikeSharp, MultiAddonManager, WeaponRestrict and QuakeSounds are third-party projects. The installer downloads Metamod and CounterStrikeSharp from their official releases; the others are not included and have their own licenses.
 
 ---
 
 ## Quick start
 
-1. **Download** the latest ZIP from [GitHub Releases](https://github.com/joeblack879/CS2ServerManager/releases/latest).
-2. **Install the dedicated server** with SteamCMD, for example:
-   ```
-   steamcmd +force_install_dir C:\steamcmd\cs2-ds +login anonymous +app_update 730 validate +quit
-   ```
-3. **Install Metamod:Source and CounterStrikeSharp** into `game\csgo\` and make sure `game\csgo\gameinfo.gi` loads Metamod (the included `patch-gameinfo.ps1` adds that line if it is missing).
-4. **Extract this bundle into the server folder** (for example `C:\steamcmd\cs2-ds\`) so that `CS2-Server-Manager.ps1` sits next to the `game` folder. The compiled plugins and configs land in `game\csgo\addons\counterstrikesharp\` automatically.
-   - If you already have a `server.cfg`, back it up first; the starter `server.cfg` will replace it.
-5. **Optional:** install MultiAddonManager, WeaponRestrict, and the Quake Sounds addon/plugin (3461824328) for the soundboard.
-6. **Run `open-firewall-as-admin.bat`** once and accept the admin prompt.
-7. **Double-click `Launch-CS2-Manager.vbs`.** On first run the Manager creates `manager-settings.json` with a new random RCON password.
-8. Pick a **Game Mode** and a **map** in the Maps browser, then click **Start Server**.
-9. **Connect:**
+1. **Download** the latest ZIP from [GitHub Releases](https://github.com/joeblack879/CS2ServerManager/releases/latest) and extract it to a writable folder. Avoid `Program Files`.
+2. **Double-click `Launch-CS2-Manager.vbs`.** On first run the Manager creates `manager-settings.json` with a new random RCON password.
+3. Open **Setup & Installer**. The default server folder is `.\cs2-server` beside the app. If an existing install is found (`game\bin\win64\cs2.exe`), click **Use Detected Install**.
+4. Click **Install everything**. The Manager downloads SteamCMD, installs or updates CS2 dedicated server app 730, installs Metamod:Source and CounterStrikeSharp, patches `gameinfo.gi`, and deploys the bundled plugins. Progress stays in the installer log.
+5. Click **Set Private** (LAN / Tailscale) or **Set Public** (internet) and approve the Windows administrator prompt.
+6. For a public internet server, paste a GSLT from https://steamcommunity.com/dev/managegameservers. LAN servers do not need a token.
+7. Pick a **Game Mode** and a **map** in the Maps browser, then click **Start Server**.
+8. **Connect:**
    - On the server PC, open the CS2 console and type `connect localhost:27015`.
    - On other PCs on the same network, type the LAN connect command shown in the Manager header, e.g. `connect <server LAN IP>:27015`.
+
+To preconfigure a new install, copy `manager-settings.example.json` to `manager-settings.json` before the first launch. If the example RCON password is left as `CHANGE_ME`, replace it or delete the file so the Manager can generate one.
+
+### Existing servers
+
+If you already installed the dedicated server, set that folder under **Setup & Installer** and click **Save Paths**, or click **Use Detected Install**. Then click **Install / Update Metamod**, **Install / Update CounterStrikeSharp**, and **Redeploy bundled plugins** if those pieces are missing. You do not need to download CS2 again.
+
+### Public hosting checklist
+
+Private mode is the default. Game traffic is limited to the local network plus Tailscale (`100.64.0.0/10`). For friends outside your LAN:
+
+1. In **Setup & Installer**, click **Set Public**.
+2. Add a GSLT. Public internet servers need it; LAN servers do not.
+3. Forward these ports on your router to the host PC's LAN IP:
+
+| Port | Protocol | Purpose | Forward on router? |
+| --- | --- | --- | --- |
+| 27015 (or the configured game port) | UDP | Game traffic | Yes |
+| 27015 (or the configured game port) | TCP | CS2 RCON / TCP | **Never** |
+
+CS2 uses the game port for both player traffic (UDP) and RCON (TCP). The Manager keeps TCP limited to LocalSubnet and Tailscale in both Private and Public modes. If you change the game port, update the firewall and router rules to match.
 
 ---
 
@@ -191,11 +213,12 @@ Metamod, CounterStrikeSharp, MultiAddonManager, WeaponRestrict and QuakeSounds a
 - **Gravity / Player Speed:** drag the sliders; changes apply live.
 - **Chat soundboard:** type `!sounds` in chat to see the list, then e.g. `!holyshit`, `!rampage`, `!wickedsick`.
 - **Auto map rotation:** enabled by default; `!nextmap` shows the next map, `!skipmap` changes now.
+- **After a CS2 update:** click **Update CS2** or **Install / Update CS2 Server**. The Manager re-applies the Metamod line in `gameinfo.gi`. If plugins stop loading, click **Repair Metamod after CS2 update**.
 
 ### Optional custom soundboard sounds
 
 The soundboard works out of the box with the Quake/UT announcer pack (3461824328). To add sounds from your own Workshop sound addon, edit
-`game\csgo\addons\counterstrikesharp\configs\plugins\ChatSoundboard\ChatSoundboard.json`:
+`game\csgo\addons\counterstrikesharp\configs\plugins\ChatSoundboard\ChatSoundboard.json` inside the dedicated server folder:
 
 ```json
 {
@@ -212,7 +235,7 @@ The soundboard works out of the box with the Quake/UT announcer pack (3461824328
 
 ## Rebuilding the plugins
 
-Each plugin's source is in `plugins/<Plugin>/src/`. The `.csproj` expects `CounterStrikeSharp.API.dll` two folders up (`..\..\CounterStrikeSharp.API.dll`). Copy the API DLL from `game\csgo\addons\counterstrikesharp\api\` into the `plugins\` folder, then run (with the .NET 10 SDK):
+Each plugin's source is in `plugins/<Plugin>/src/`. The `.csproj` expects `CounterStrikeSharp.API.dll` two folders up (`..\..\CounterStrikeSharp.API.dll`). Copy the API DLL from the installed server's `game\csgo\addons\counterstrikesharp\api\` into the `plugins\` folder, then run (with the .NET 10 SDK):
 
 ```
 dotnet build plugins\PlayerSpeed\src\PlayerSpeed.csproj -c Release
@@ -224,7 +247,7 @@ Repeat for the other plugins (`AllPlayerXray`, `ChatSoundboard`, `FunLoadout`, `
 
 ## Notes
 
-- LAN only: the server starts with `+sv_lan 1`. Don't forward ports to expose it to the internet.
-- `manager-settings.json`, `console.log` and `map-previews\` are created by the Manager as you use it. They stay on your PC and are not part of this repository.
-- Everything is portable: the Manager uses the folder it lives in as the server folder, detects your LAN IP address automatically, and creates its own random RCON password the first time it runs. No personal settings are included.
+- Default hosting is LAN / Private: the server starts with `+sv_lan 1`. Public mode starts with `+sv_lan 0` and uses the GSLT when one is set.
+- `manager-settings.json`, `console.log`, `map-previews\`, `steamcmd\`, and `cs2-server\` are created as you use the Manager. They stay on your PC and are not part of this repository.
+- Everything is portable: relative folders start at the Manager's own folder, the LAN IP is detected automatically, and a random RCON password is created the first time it runs. No personal settings are included.
 - Licensed under the MIT License (see LICENSE.txt).

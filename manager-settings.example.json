@@ -1,0 +1,22 @@
+{
+  "hostname": "CS2 Server",
+  "modeLabel": "Deathmatch (deathmatch)",
+  "mode": "deathmatch",
+  "mapLabel": "Dust II (de_dust2)",
+  "map": "de_dust2",
+  "botCount": 10,
+  "difficultyLabel": "1 - Normal",
+  "botDifficulty": 1,
+  "freeForAll": false,
+  "freeArmor": true,
+  "cheats": false,
+  "rconPassword": "CHANGE_ME",
+  "selectedMapKind": "builtin",
+  "selectedWorkshopId": "",
+  "steamCmdDir": ".\\steamcmd",
+  "serverDir": ".\\cs2-server",
+  "gamePort": 27015,
+  "gslt": "",
+  "networkMode": "Private",
+  "workshopMaps": []
+}
