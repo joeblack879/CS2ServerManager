@@ -6,5 +6,7 @@ REM Change the mode by editing +game_alias below. Examples: deathmatch, competit
 REM Connect on this PC in the CS2 console: connect localhost:27015
 REM Connect from other PCs on the LAN: connect <this PC's LAN IP>:27015
 cd /d "%~dp0"
-"%~dp0game\bin\win64\cs2.exe" -dedicated -console -usercon -port 27015 +sv_lan 1 +game_alias deathmatch +map de_dust2 +exec server.cfg
+set "SERVER_DIR=%~dp0"
+if exist "%~dp0cs2-server\game\bin\win64\cs2.exe" set "SERVER_DIR=%~dp0cs2-server\"
+"%SERVER_DIR%game\bin\win64\cs2.exe" -dedicated -console -usercon -port 27015 +sv_lan 1 +game_alias deathmatch +map de_dust2 +exec server.cfg
 pause

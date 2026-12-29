@@ -1,6 +1,12 @@
 ﻿# Re-applies the Metamod:Source search path in gameinfo.gi after SteamCMD updates.
+param(
+    [string]$GameInfoPath
+)
 $ErrorActionPreference = 'Stop'
-$gi = Join-Path $PSScriptRoot 'game\csgo\gameinfo.gi'
+if ([string]::IsNullOrWhiteSpace($GameInfoPath)) {
+    $GameInfoPath = Join-Path $PSScriptRoot 'game\csgo\gameinfo.gi'
+}
+$gi = $GameInfoPath
 if (-not (Test-Path $gi)) { Write-Host "patch-gameinfo: gameinfo.gi not found"; exit 0 }
 $bytes = [IO.File]::ReadAllBytes($gi)
 $hasBom = ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)

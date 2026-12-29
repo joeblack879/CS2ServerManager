@@ -1,7 +1,8 @@
 ﻿<#
-  CS2 LAN Server Manager
-  Portable control panel for a Counter-Strike 2 LAN dedicated server.
+  CS2 Server Manager
+  Portable control panel for a Counter-Strike 2 dedicated server.
   Windows PowerShell 5.1, STA, WPF.
+  Version 1.1.0
 #>
 param(
     [switch]$HeadlessTest
@@ -15,7 +16,7 @@ Add-Type -AssemblyName WindowsBase
 Add-Type -AssemblyName System.Xaml
 
 # ---------------------------------------------------------------------------
-# Source RCON client (TCP). Used only against 127.0.0.1:27015.
+# Source RCON client (TCP). Used only against the local dedicated server.
 # ---------------------------------------------------------------------------
 $rconSource = @'
 using System;
@@ -196,28 +197,39 @@ if (-not ('SourceRconClient' -as [type])) {
 # ---------------------------------------------------------------------------
 # Paths and constants
 # ---------------------------------------------------------------------------
-# Portable: the server folder is the folder this script lives in (extract the bundle
-# into the CS2 dedicated server folder). If the script sits in a "manager" subfolder,
-# the parent folder is used. Falls back to C:\steamcmd\cs2-ds only if neither has game\.
-$script:RootDir = $PSScriptRoot
-if ([string]::IsNullOrWhiteSpace($script:RootDir)) { $script:RootDir = (Get-Location).Path }
-if (-not (Test-Path -LiteralPath (Join-Path $script:RootDir 'game'))) {
+# Portable: the manager lives in its own folder. The dedicated server defaults to
+# .\cs2-server beside the app. An existing install (game\bin\win64\cs2.exe) is
+# detected in the manager folder or its parent so current users are not forced
+# to reinstall. No drive letter is assumed.
+$script:AppVersion = '1.1.0'
+$script:ManagerDir = $PSScriptRoot
+if ([string]::IsNullOrWhiteSpace($script:ManagerDir)) { $script:ManagerDir = (Get-Location).Path }
+$script:RootDir = $script:ManagerDir
+if (-not (Test-Path -LiteralPath (Join-Path $script:RootDir 'game\bin\win64\cs2.exe'))) {
     $parentDir = Split-Path -Parent $script:RootDir
-    if ($parentDir -and (Test-Path -LiteralPath (Join-Path $parentDir 'game'))) {
+    $beside = Join-Path $script:ManagerDir 'cs2-server'
+    if (Test-Path -LiteralPath (Join-Path $beside 'game\bin\win64\cs2.exe')) {
+        $script:RootDir = $beside
+    } elseif ($parentDir -and (Test-Path -LiteralPath (Join-Path $parentDir 'game\bin\win64\cs2.exe'))) {
         $script:RootDir = $parentDir
-    } elseif (Test-Path -LiteralPath 'C:\steamcmd\cs2-ds\game') {
-        $script:RootDir = 'C:\steamcmd\cs2-ds'
+    } elseif (-not (Test-Path -LiteralPath (Join-Path $script:RootDir 'game'))) {
+        $script:RootDir = $beside
     }
 }
 $script:ExePath      = Join-Path $script:RootDir 'game\bin\win64\cs2.exe'
 $script:CfgRoot      = Join-Path $script:RootDir 'server.cfg'
 $script:CfgGameDir   = Join-Path $script:RootDir 'game\csgo\cfg'
 $script:CfgGame      = Join-Path $script:CfgGameDir 'server.cfg'
-$script:SettingsPath = Join-Path $script:RootDir 'manager-settings.json'
-$script:UpdateBat    = Join-Path $script:RootDir 'update-cs2-server.bat'
+$script:SettingsPath = Join-Path $script:ManagerDir 'manager-settings.json'
+$script:UpdateBat    = Join-Path $script:ManagerDir 'update-cs2-server.bat'
 $script:RconHost     = '127.0.0.1'
+$script:GamePort     = 27015
 $script:RconPort     = 27015
 $script:FallbackIp   = '127.0.0.1'
+$script:SteamCmdDirSetting = '.\steamcmd'
+$script:ServerDirSetting = '.\cs2-server'
+$script:Gslt = ''
+$script:NetworkMode = 'Private'
 
 $script:ModeMap = @{
     'Deathmatch (deathmatch)'   = 'deathmatch'
@@ -244,7 +256,7 @@ $script:MapMap = @{
 $xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="CS2 LAN Server Manager"
+        Title="CS2 Server Manager 1.1.0"
         Width="1280" Height="940"
         MinWidth="1240" MinHeight="900"
         WindowStartupLocation="CenterScreen"
@@ -538,16 +550,16 @@ $xaml = @'
         </Grid.ColumnDefinitions>
         <StackPanel Grid.Column="0" VerticalAlignment="Center">
           <StackPanel Orientation="Horizontal">
-            <TextBlock Text="CS2 LAN Server Manager" FontSize="20" FontWeight="SemiBold" Foreground="#F3F4F6" VerticalAlignment="Center"/>
+            <TextBlock Text="CS2 Server Manager" FontSize="20" FontWeight="SemiBold" Foreground="#F3F4F6" VerticalAlignment="Center"/>
             <Border x:Name="BadgeBorder" CornerRadius="11" Padding="10,3" Margin="12,0,0,0" VerticalAlignment="Center" Background="#2A3142" BorderBrush="#3A4358" BorderThickness="1">
               <TextBlock x:Name="TxtStatus" Text="STOPPED" FontWeight="Bold" FontSize="12" Foreground="#9CA3AF"/>
             </Border>
           </StackPanel>
           <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-            <TextBlock x:Name="TxtDadConnect" Text="This PC: connect localhost:27015" VerticalAlignment="Center" FontFamily="Consolas" FontSize="12"/>
-            <Button x:Name="BtnCopyDad" Content="Copy" Margin="8,0,16,0" Padding="8,2" FontSize="12"/>
-            <TextBlock x:Name="TxtSonsConnect" Text="Other PCs (LAN): connect 127.0.0.1:27015" VerticalAlignment="Center" FontFamily="Consolas" FontSize="12"/>
-            <Button x:Name="BtnCopySons" Content="Copy" Margin="8,0,0,0" Padding="8,2" FontSize="12"/>
+            <TextBlock x:Name="TxtLocalConnect" Text="This PC: connect localhost:27015" VerticalAlignment="Center" FontFamily="Consolas" FontSize="12"/>
+            <Button x:Name="BtnCopyLocal" Content="Copy" Margin="8,0,16,0" Padding="8,2" FontSize="12"/>
+            <TextBlock x:Name="TxtLanConnect" Text="Other PCs (LAN): connect 127.0.0.1:27015" VerticalAlignment="Center" FontFamily="Consolas" FontSize="12"/>
+            <Button x:Name="BtnCopyLan" Content="Copy" Margin="8,0,0,0" Padding="8,2" FontSize="12"/>
           </StackPanel>
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
@@ -561,7 +573,7 @@ $xaml = @'
     </Border>
 
     <!-- Tabs -->
-    <TabControl Grid.Row="2" Background="Transparent" BorderThickness="0">
+    <TabControl x:Name="MainTabs" Grid.Row="2" Background="Transparent" BorderThickness="0">
       <TabItem Header="Server &amp; Live Match">
         <Grid Margin="0,8,0,0">
           <Grid.RowDefinitions>
@@ -648,7 +660,7 @@ $xaml = @'
 
                 <DockPanel Grid.Row="4">
                   <Button x:Name="BtnSave" DockPanel.Dock="Left" Content="Save Settings" Style="{StaticResource GoldBtn}" MinWidth="132" Height="32"/>
-                  <TextBlock Text="Writes server.cfg and keeps the LAN RCON password." Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="10,0,0,0" TextWrapping="Wrap"/>
+                  <TextBlock Text="Writes server.cfg and keeps the RCON password." Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="10,0,0,0" TextWrapping="Wrap"/>
                 </DockPanel>
               </Grid>
             </Border>
@@ -914,6 +926,142 @@ $xaml = @'
           </ScrollViewer>
         </Grid>
       </TabItem>
+      <TabItem Header="Setup &amp; Installer">
+        <Grid Margin="0,10,0,0">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+          </Grid.RowDefinitions>
+
+          <Border Grid.Row="0" Style="{StaticResource Card}" Margin="0,0,0,10" Padding="14,12">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+              </Grid.RowDefinitions>
+              <TextBlock Grid.Row="0" Text="Install folders" FontSize="15" FontWeight="SemiBold" Foreground="#DE9B35" Margin="0,0,0,8"/>
+              <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="10"/>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="10"/>
+                  <ColumnDefinition Width="90"/>
+                  <ColumnDefinition Width="10"/>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="8"/>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="8"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                  <TextBlock Text="SteamCMD folder (relative or full)" Style="{StaticResource FieldLabel}"/>
+                  <TextBox x:Name="TxtPathSteamCmd" Text=".\steamcmd"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                  <TextBlock Text="CS2 server folder (relative or full)" Style="{StaticResource FieldLabel}"/>
+                  <TextBox x:Name="TxtPathServer" Text=".\cs2-server"/>
+                </StackPanel>
+                <StackPanel Grid.Column="4">
+                  <TextBlock Text="Game port" Style="{StaticResource FieldLabel}"/>
+                  <TextBox x:Name="TxtGamePort" Text="27015"/>
+                </StackPanel>
+                <Button x:Name="BtnBrowseServer" Grid.Column="6" Content="Browse" VerticalAlignment="Bottom" MinWidth="78" Height="32"/>
+                <Button x:Name="BtnSavePaths" Grid.Column="8" Content="Save Paths" Style="{StaticResource GoldBtn}" VerticalAlignment="Bottom" MinWidth="96" Height="32"/>
+                <Button x:Name="BtnUseDetected" Grid.Column="10" Content="Use Detected Install" VerticalAlignment="Bottom" MinWidth="150" Height="32"/>
+              </Grid>
+              <TextBlock x:Name="TxtInstallDetect" Grid.Row="2" Text="" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0"/>
+            </Grid>
+          </Border>
+
+          <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,0,10" Padding="14,12">
+            <StackPanel>
+              <TextBlock Text="Install, update, and repair" FontSize="15" FontWeight="SemiBold" Foreground="#DE9B35" Margin="0,0,0,8"/>
+              <WrapPanel>
+                <Button x:Name="BtnInstallAll" Content="Install everything" Style="{StaticResource GreenBtn}" Margin="0,0,8,6"/>
+                <Button x:Name="BtnInstallServer" Content="Install / Update CS2 Server (SteamCMD)" Style="{StaticResource BlueBtn}" Margin="0,0,8,6"/>
+                <Button x:Name="BtnInstallMetamod" Content="Install / Update Metamod" Margin="0,0,8,6"/>
+                <Button x:Name="BtnInstallCss" Content="Install / Update CounterStrikeSharp" Margin="0,0,8,6"/>
+                <Button x:Name="BtnDeployPlugins" Content="Redeploy bundled plugins" Margin="0,0,8,6"/>
+                <Button x:Name="BtnRepairMetamod" Content="Repair Metamod after CS2 update" Style="{StaticResource GoldBtn}" Margin="0,0,0,6"/>
+              </WrapPanel>
+              <TextBlock Text="SteamCMD is downloaded automatically. CS2 dedicated server app 730 is installed with anonymous login. Metamod:Source 2.x and CounterStrikeSharp (with runtime) are resolved from their latest releases. After every CS2 update the Metamod line is re-applied to gameinfo.gi." Style="{StaticResource Muted}" TextWrapping="Wrap"/>
+            </StackPanel>
+          </Border>
+
+          <Border Grid.Row="2" Style="{StaticResource Card}" Margin="0,0,0,10" Padding="14,12">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <StackPanel Grid.Column="0">
+                <TextBlock Text="Game Server Login Token (GSLT)" FontSize="15" FontWeight="SemiBold" Foreground="#DE9B35" Margin="0,0,0,6"/>
+                <TextBox x:Name="TxtGslt" FontFamily="Consolas"/>
+                <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0">
+                  Required for public internet servers, not for LAN. Create a token at
+                  <Hyperlink x:Name="LnkGslt" NavigateUri="https://steamcommunity.com/dev/managegameservers">https://steamcommunity.com/dev/managegameservers</Hyperlink>
+                  and it is passed as +sv_setsteamaccount.
+                </TextBlock>
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <Border Grid.Row="3" Style="{StaticResource Card}" Margin="0,0,0,10" Padding="14,12">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <StackPanel Grid.Column="0">
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                  <TextBlock Text="Windows Firewall: Public / Private" FontSize="15" FontWeight="SemiBold" Foreground="#DE9B35" Margin="0,0,12,0"/>
+                  <Border x:Name="BadgeNetworkMode" CornerRadius="4" Padding="8,2" Background="#374151" VerticalAlignment="Center">
+                    <TextBlock x:Name="TxtNetworkModeBadge" Text="CHECKING" Foreground="#F9FAFB" FontWeight="SemiBold" FontSize="12"/>
+                  </Border>
+                </StackPanel>
+                <TextBlock x:Name="TxtNetworkModeDetail" Text="" Style="{StaticResource Muted}" TextWrapping="Wrap"/>
+                <Border x:Name="PanelPublicChecklist" Visibility="Collapsed" Margin="0,6,0,0" Background="#161A23" CornerRadius="6" Padding="8,6">
+                  <TextBlock x:Name="TxtPublicChecklist" Text="" FontSize="12" TextWrapping="Wrap"/>
+                </Border>
+              </StackPanel>
+              <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                <Button x:Name="BtnNetworkPrivate" Content="Set Private" Margin="0,0,0,6" MinWidth="120"/>
+                <Button x:Name="BtnNetworkPublic" Content="Set Public" Style="{StaticResource GoldBtn}" Margin="0,0,0,6" MinWidth="120"/>
+                <Button x:Name="BtnNetworkRefresh" Content="Refresh Status" MinWidth="120"/>
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <Border Grid.Row="4" Style="{StaticResource Card}" Padding="10,8">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+              </Grid.RowDefinitions>
+              <Grid Grid.Row="0" Margin="0,0,0,8">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="Installer &amp; Setup Log" FontSize="12" FontWeight="SemiBold" Foreground="#DE9B35" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                  <TextBlock x:Name="TxtInstallerStatus" Text="Ready" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
+                </StackPanel>
+                <Button x:Name="BtnClearInstallLog" Content="Clear Log" HorizontalAlignment="Right" Padding="10,4"/>
+              </Grid>
+              <TextBox x:Name="TxtInstallLog" Grid.Row="1"
+                       IsReadOnly="True"
+                       TextWrapping="Wrap"
+                       VerticalScrollBarVisibility="Auto"
+                       FontFamily="Consolas" FontSize="12"
+                       Background="#0E1117"
+                       BorderThickness="0"
+                       AcceptsReturn="True"/>
+            </Grid>
+          </Border>
+        </Grid>
+      </TabItem>
     </TabControl>
   </Grid>
 </Window>
@@ -926,7 +1074,8 @@ $reader = New-Object System.Xml.XmlNodeReader ([xml]$xaml)
 $window = [Windows.Markup.XamlReader]::Load($reader)
 
 $controlNames = @(
-    'TxtDadConnect','BtnCopyDad','TxtSonsConnect','BtnCopySons',
+    'MainTabs',
+    'TxtLocalConnect','BtnCopyLocal','TxtLanConnect','BtnCopyLan',
     'BadgeBorder','TxtStatus',
     'BtnStart','BtnStop','BtnRestart','BtnUpdate','BtnOpenFolder',
     'TxtHostname','CmbMode','CmbBots','CmbDifficulty',
@@ -941,7 +1090,13 @@ $controlNames = @(
     'BtnApplyWeapons','BtnAllowAllWeapons','TxtWeaponStatus',
     'ChkNadeHE','ChkNadeFlash','ChkNadeSmoke','ChkNadeMolly','ChkNadeInfinite','BtnApplyGrenades',
     'SldGravity','TxtGravityValue','BtnGravMoon','BtnGravScout','BtnGravLow','BtnGravNormal','BtnApplyGravity',
-    'SldSpeed','TxtSpeedValue','BtnSpeedSlow','BtnSpeedNormal','BtnSpeedFast','BtnSpeedTurbo','BtnSpeedMax','BtnApplySpeed'
+    'SldSpeed','TxtSpeedValue','BtnSpeedSlow','BtnSpeedNormal','BtnSpeedFast','BtnSpeedTurbo','BtnSpeedMax','BtnApplySpeed',
+    'TxtPathSteamCmd','TxtPathServer','TxtGamePort','BtnBrowseServer','BtnSavePaths','BtnUseDetected','TxtInstallDetect',
+    'BtnInstallAll','BtnInstallServer','BtnInstallMetamod','BtnInstallCss','BtnDeployPlugins','BtnRepairMetamod',
+    'TxtGslt','LnkGslt',
+    'BadgeNetworkMode','TxtNetworkModeBadge','TxtNetworkModeDetail','PanelPublicChecklist','TxtPublicChecklist',
+    'BtnNetworkPrivate','BtnNetworkPublic','BtnNetworkRefresh',
+    'TxtInstallerStatus','BtnClearInstallLog','TxtInstallLog'
 )
 
 $ui = @{}
@@ -959,6 +1114,12 @@ if ($HeadlessTest) {
     Write-Output ('HEADLESS_OK controls=' + $ui.Count)
     exit 0
 }
+
+$installerPath = Join-Path $script:ManagerDir 'CS2-Installer.ps1'
+if (-not (Test-Path -LiteralPath $installerPath)) {
+    throw ('Installer helpers were not found: ' + $installerPath)
+}
+. $installerPath
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -1060,6 +1221,21 @@ function New-RconPassword {
 }
 
 function Get-SettingsObject {
+    try {
+        if ($ui.TxtPathSteamCmd) {
+            $steam = ([string]$ui.TxtPathSteamCmd.Text).Trim()
+            if ($steam) { $script:SteamCmdDirSetting = $steam }
+        }
+        if ($ui.TxtPathServer) {
+            $server = ([string]$ui.TxtPathServer.Text).Trim()
+            if ($server) { $script:ServerDirSetting = $server }
+        }
+        if ($ui.TxtGamePort -and [string]$ui.TxtGamePort.Text -match '^\d+$') {
+            $p = [int]$ui.TxtGamePort.Text
+            if ($p -ge 1 -and $p -le 65535) { $script:GamePort = $p; $script:RconPort = $p }
+        }
+        if ($ui.TxtGslt) { $script:Gslt = ([string]$ui.TxtGslt.Text).Trim() }
+    } catch { }
     $hostname = [string]$ui.TxtHostname.Text
     $hostname = $hostname.Replace('"', '').Replace('\', '').Trim()
     if ([string]::IsNullOrWhiteSpace($hostname)) { $hostname = 'CS2 LAN Server' }
@@ -1101,6 +1277,11 @@ function Get-SettingsObject {
         rconPassword    = $pass
         selectedMapKind = $selKind
         selectedWorkshopId = $selWsId
+        steamCmdDir     = $script:SteamCmdDirSetting
+        serverDir       = $script:ServerDirSetting
+        gamePort        = [int]$script:GamePort
+        gslt            = [string]$script:Gslt
+        networkMode     = [string]$script:NetworkMode
     }
 }
 
@@ -1130,6 +1311,9 @@ function Save-SettingsFiles {
     }
     $json = $s | ConvertTo-Json -Depth 8
     [System.IO.File]::WriteAllText($script:SettingsPath, $json, (New-Object System.Text.UTF8Encoding $false))
+    if (-not (Test-Path -LiteralPath $script:RootDir)) {
+        New-Item -ItemType Directory -Path $script:RootDir -Force | Out-Null
+    }
 
     $ffa = 0
     if ($s.freeForAll) { $ffa = 1 }
@@ -1140,10 +1324,12 @@ function Save-SettingsFiles {
     $quotaMode = 'fill'
     if ($s.botCount -eq 0) { $quotaMode = 'normal' }
 
+    $svLan = 1
+    if ($script:NetworkMode -eq 'Public') { $svLan = 0 }
     $cfg = @(
-        '// CS2 LAN Server - written by CS2 Server Manager'
+        '// CS2 Server - written by CS2 Server Manager'
         ('hostname "' + $s.hostname + '"')
-        'sv_lan 1'
+        ('sv_lan ' + $svLan)
         ('sv_cheats ' + $cheats)
         'mp_autoteambalance 0'
         'mp_autokick 0'
@@ -1181,12 +1367,20 @@ function Save-SettingsFiles {
 
 function Import-Settings {
     if (-not (Test-Path -LiteralPath $script:SettingsPath)) {
+        $legacy = Join-Path $script:RootDir 'manager-settings.json'
+        if ($legacy -ne $script:SettingsPath -and (Test-Path -LiteralPath $legacy)) {
+            try { Copy-Item -LiteralPath $legacy -Destination $script:SettingsPath -Force } catch { }
+        }
+    }
+    if (-not (Test-Path -LiteralPath $script:SettingsPath)) {
         $script:RconPassword = New-RconPassword
+        Import-InstallerSettings $null
         return
     }
     try {
         $raw = [System.IO.File]::ReadAllText($script:SettingsPath)
         $s = $raw | ConvertFrom-Json
+        Import-InstallerSettings $s
         if ($s.hostname) { $ui.TxtHostname.Text = [string]$s.hostname }
         if ($s.modeLabel) { Select-ComboText $ui.CmbMode ([string]$s.modeLabel) }
         if ($s.mapLabel) { $script:LastBuiltInMapLabel = [string]$s.mapLabel }
@@ -1211,6 +1405,7 @@ function Import-Settings {
         }
     } catch {
         $script:RconPassword = New-RconPassword
+        Import-InstallerSettings $null
         Write-Log ('Could not read saved settings: ' + $_.Exception.Message)
     }
 }
@@ -1241,8 +1436,8 @@ function Test-SteamCmdBusy {
 function Start-DedicatedServer {
     if (-not (Test-Path -LiteralPath $script:ExePath)) {
         [System.Windows.MessageBox]::Show(
-            "The CS2 dedicated server program was not found yet:`n$($script:ExePath)`n`nSteamCMD may still be finishing the download. Wait until it completes, then try Start Server again.",
-            'CS2 LAN Server Manager',
+            "The CS2 dedicated server program was not found yet:`n$($script:ExePath)`n`nOpen Setup & Installer and click Install, or wait until SteamCMD finishes.",
+            'CS2 Server Manager',
             'OK',
             'Information') | Out-Null
         Write-Log 'Start cancelled: cs2.exe is not present yet.'
@@ -1252,7 +1447,7 @@ function Start-DedicatedServer {
     if (Test-SteamCmdBusy) {
         $answer = [System.Windows.MessageBox]::Show(
             "SteamCMD is still running (download or validation).`n`nStarting the server now can fail if files are still being verified. Start anyway?",
-            'CS2 LAN Server Manager',
+            'CS2 Server Manager',
             'YesNo',
             'Warning')
         if ($answer -ne 'Yes') {
@@ -1271,7 +1466,7 @@ function Start-DedicatedServer {
     if (-not (Test-Path -LiteralPath $script:CfgGameDir)) {
         [System.Windows.MessageBox]::Show(
             "The server config folder is not ready yet:`n$($script:CfgGameDir)`n`nSteamCMD may still be finishing. Wait until the download completes, then try again.",
-            'CS2 LAN Server Manager',
+            'CS2 Server Manager',
             'OK',
             'Information') | Out-Null
         Write-Log 'Start cancelled: game\csgo\cfg is not present yet.'
@@ -1285,7 +1480,16 @@ function Start-DedicatedServer {
 
     $bindIp = Get-LanIPv4
     $mapArgs = Get-StartMapArguments $script:SelectedMap
-    $argList = '-dedicated -console -usercon -condebug -ip ' + $bindIp + ' -port 27015 +sv_lan 1 +game_alias ' + $mode + ' ' + $mapArgs + ' +exec server.cfg +rcon_password ' + $pass
+    $port = [int]$script:GamePort
+    if ($port -le 0) { $port = 27015 }
+    $svLan = 1
+    if ($script:NetworkMode -eq 'Public') { $svLan = 0 }
+    $argList = '-dedicated -console -usercon -condebug -ip ' + $bindIp + ' -port ' + $port + ' +sv_lan ' + $svLan + ' +game_alias ' + $mode + ' ' + $mapArgs + ' +exec server.cfg +rcon_password ' + $pass
+    $gslt = ([string]$script:Gslt).Trim()
+    if ($gslt) { $argList += ' +sv_setsteamaccount ' + $gslt }
+    if ($script:NetworkMode -eq 'Public' -and -not $gslt) {
+        Write-Log 'Public mode is on, but no GSLT is set. Internet players may be unable to join until you add a Game Server Login Token in Setup & Installer.'
+    }
     $startedOn = $map
     if ($null -ne $script:SelectedMap) {
         if ($script:SelectedMap.kind -eq 'workshop') { $startedOn = 'Workshop map ' + [string]$script:SelectedMap.label + ' (' + [string]$script:SelectedMap.id + ')' }
@@ -2700,7 +2904,7 @@ function Set-GravityLive {
 #   map_<mapname>.jpg  built-in CS2 maps (from the game's own 1080p map screenshots)
 #   ws_<id>.jpg        Workshop maps (Steam Workshop preview image)
 # ---------------------------------------------------------------------------
-$script:MapPreviewDir = Join-Path $script:RootDir 'map-previews'
+$script:MapPreviewDir = Join-Path $script:ManagerDir 'map-previews'
 $script:PreviewBitmaps = @{}
 $script:PreviewJobs = @{}
 $script:PreviewFailed = @{}
@@ -3003,10 +3207,11 @@ function Initialize-MapPreviews {
 $script:RconPassword = ''
 $script:ServerRunning = $false
 $script:LanIp = Get-LanIPv4
-$ui.TxtDadConnect.Text = 'This PC: connect localhost:27015'
-$ui.TxtSonsConnect.Text = 'Other PCs (LAN): connect ' + $script:LanIp + ':27015'
+$ui.TxtLocalConnect.Text = 'This PC: connect localhost:27015'
+$ui.TxtLanConnect.Text = 'Other PCs (LAN): connect ' + $script:LanIp + ':27015'
 
 Import-Settings
+try { Update-ConnectLabels } catch { }
 Import-WorkshopList
 Import-FunState
 try { Initialize-MapPreviews } catch { Write-Log ('Map previews could not be loaded: ' + $_.Exception.Message) }
@@ -3017,9 +3222,10 @@ Set-XrayButtonState $false
 try { Sync-XrayButton } catch { Write-Log ('Could not read X-Ray state: ' + $_.Exception.Message) }
 Set-SlamButtonState (Get-SavedSlamSetting)
 try { Sync-SlamButton } catch { Write-Log ('Could not read SLAM state: ' + $_.Exception.Message) }
-Write-Log 'CS2 LAN Server Manager ready.'
+Write-Log 'CS2 Server Manager 1.1.0 ready.'
 try { Sync-PlayerSpeedOnStart } catch { }
-Write-Log ('LAN address for other PCs: connect ' + $script:LanIp + ':27015')
+try { Initialize-InstallerUi } catch { Write-Log ('Installer UI could not be loaded: ' + $_.Exception.Message) }
+Write-Log ('LAN address for other PCs: connect ' + $script:LanIp + ':' + $script:GamePort)
 if (Test-SteamCmdBusy) {
     Write-Log 'SteamCMD is still running. Wait for validation to finish before starting the server.'
 }
@@ -3027,15 +3233,17 @@ if (Test-SteamCmdBusy) {
 # ---------------------------------------------------------------------------
 # Events
 # ---------------------------------------------------------------------------
-$ui.BtnCopyDad.Add_Click({
-    [System.Windows.Clipboard]::SetText('connect localhost:27015')
-    Write-Log 'Copied: connect localhost:27015'
-})
-$ui.BtnCopySons.Add_Click({
-    $text = 'connect ' + $script:LanIp + ':27015'
+$ui.BtnCopyLocal.Add_Click({
+    $text = 'connect localhost:' + $script:GamePort
     [System.Windows.Clipboard]::SetText($text)
     Write-Log ('Copied: ' + $text)
 })
+$ui.BtnCopyLan.Add_Click({
+    $text = 'connect ' + $script:LanIp + ':' + $script:GamePort
+    [System.Windows.Clipboard]::SetText($text)
+    Write-Log ('Copied: ' + $text)
+})
+try { Register-InstallerEvents } catch { Write-Log ('Installer buttons could not be wired: ' + $_.Exception.Message) }
 
 $ui.BtnSave.Add_Click({
     try { [void](Save-SettingsFiles) } catch { Write-Log ('Save failed: ' + $_.Exception.Message) }
@@ -3080,18 +3288,15 @@ $ui.BtnRestart.Add_Click({
 
 $ui.BtnUpdate.Add_Click({
     try {
-        if (-not (Test-Path -LiteralPath $script:UpdateBat)) {
-            Write-Log ('Update script was not found: ' + $script:UpdateBat)
-            return
-        }
         if (@(Get-DedicatedServerProcesses).Count -gt 0) {
             $answer = [System.Windows.MessageBox]::Show(
-                "The dedicated server is running. Updating while it runs can fail.`n`nOpen the updater anyway?",
-                'CS2 LAN Server Manager', 'YesNo', 'Warning')
+                "The dedicated server is running. Updating while it runs can fail.`n`nStop the server and update now?",
+                'CS2 Server Manager', 'YesNo', 'Warning')
             if ($answer -ne 'Yes') { return }
+            Stop-DedicatedServer
         }
-        Start-Process -FilePath $script:UpdateBat -WorkingDirectory $script:RootDir -WindowStyle Normal | Out-Null
-        Write-Log 'Opened the CS2 server updater in a command window.'
+        Start-BackgroundInstallTask -ActionName 'Install / Update CS2 Server (SteamCMD)' -TaskBlock $script:InstallSteamCmdBlock -TaskArgs (Get-InstallTaskArgs)
+        Write-Log 'Updating the CS2 dedicated server in the background. Progress is on the Setup & Installer tab.'
     } catch { Write-Log ('Update failed: ' + $_.Exception.Message) }
 })
 
@@ -3230,7 +3435,7 @@ $timer.Add_Tick({
         $nowIp = Get-LanIPv4
         if ($nowIp -and $nowIp -ne $script:LanIp) {
             $script:LanIp = $nowIp
-            $ui.TxtSonsConnect.Text = 'Other PCs (LAN): connect ' + $script:LanIp + ':27015'
+            try { Update-ConnectLabels } catch { $ui.TxtLanConnect.Text = 'Other PCs (LAN): connect ' + $script:LanIp + ':' + $script:GamePort }
         }
     } catch { }
 })
@@ -3265,6 +3470,9 @@ $window.Add_SourceInitialized({
     } catch { }
 })
 
-$window.Add_Closed({ $timer.Stop() })
+$window.Add_Closed({
+    $timer.Stop()
+    try { if ($null -ne $script:InstallLogTimer) { $script:InstallLogTimer.Stop() } } catch { }
+})
 
 [void]$window.ShowDialog()
